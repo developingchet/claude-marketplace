@@ -1,0 +1,191 @@
+# chet-plugins
+
+A centralized Claude Code plugin marketplace for plugins maintained by
+[developingchet](https://github.com/developingchet). The marketplace is a catalog
+only: every plugin stays in its own repository, with its own releases, issues,
+documentation, and standalone installation path.
+
+The GitHub repository is `developingchet/claude-marketplace`; the marketplace
+identifier is `chet-plugins`. Install commands use the identifier:
+
+```sh
+claude plugin marketplace add developingchet/claude-marketplace
+claude plugin install agy@chet-plugins
+```
+
+## Plugins
+
+<!-- plugin-catalog:start -->
+| Plugin | Description | Repository |
+| --- | --- | --- |
+| **agy** (Antigravity (AGY)) | Delegate scoped Claude Code tasks to Google's official Antigravity CLI (agy) in fail-closed Auto or read-only mode, and migrate compatible configs safely. | [developingchet/claude-agy](https://github.com/developingchet/claude-agy) |
+| **heads-up-relay** (Heads-up Relay) | Adds the built-in You should know reviewer's notes to the main conversation as unverified context, without starting a turn. Needs the built-in reviewer, which is not available to every account. | [developingchet/heads-up-relay](https://github.com/developingchet/heads-up-relay) |
+| **mythos-router** (Mythos Router) | Lets agents on any model start subagents on Claude Mythos: two Mythos agent types with a configurable effort level, optional routing of other subagents, and an optional check for newer Mythos releases. Needs an account with Mythos access. | [developingchet/mythos-router](https://github.com/developingchet/mythos-router) |
+| **vuln-hunt** | Workflow for authorized source-code vulnerability research: Git-attested scope, read-only research agents, unit-by-unit coverage and independently verified findings. | [developingchet/vuln-hunt](https://github.com/developingchet/vuln-hunt) |
+<!-- plugin-catalog:end -->
+
+Each plugin's own repository remains the source of truth. The table above is
+generated from each plugin's `.claude-plugin/plugin.json`.
+
+## Requirements
+
+The catalog is validated with Claude Code 2.1.340. Each plugin keeps its own
+runtime requirements:
+
+- **agy** needs Node.js 22 or later and a signed-in
+  [Antigravity CLI](https://github.com/developingchet/claude-agy#before-you-install).
+- **vuln-hunt** needs dynamic workflows, Git, Node.js, and a strong model. Use it
+  only on code you are authorized to test.
+- **mythos-router** needs an account with Claude Mythos access.
+- **heads-up-relay** needs Claude Code's built-in You should know reviewer, which
+  is not available to every account.
+
+Read each plugin's README before installing. The catalog does not grant access
+to any service.
+
+## Install
+
+Add the marketplace once, then install the plugins you want:
+
+```sh
+claude plugin marketplace add developingchet/claude-marketplace
+claude plugin install agy@chet-plugins
+claude plugin install vuln-hunt@chet-plugins
+claude plugin install mythos-router@chet-plugins
+claude plugin install heads-up-relay@chet-plugins
+```
+
+The one-step form adds the marketplace and installs one plugin:
+
+```sh
+claude plugin install agy --marketplace developingchet/claude-marketplace
+```
+
+Inside a Claude Code session, use the same commands with `/plugin`:
+
+```text
+/plugin marketplace add developingchet/claude-marketplace
+/plugin install agy@chet-plugins
+```
+
+Verify the result with `claude plugin list`. The installed plugin appears as
+`agy@chet-plugins` with `Status: enabled`; `/plugin` lists the same entry.
+
+If SSH is not configured, the shell install usually falls back to HTTPS and
+prints `SSH not configured, cloning via HTTPS`. Installs from `/plugin` inside a
+session do not fall back, and updates do not always do so either. If you have no
+working GitHub SSH key, port 22 is blocked, or your network monitors SSH
+connections, set `CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1` before installing or
+updating.
+
+## Updates
+
+Third-party marketplaces do not auto-update by default. Enable auto-update under
+`/plugin` → **Marketplaces** → `chet-plugins`, or update explicitly:
+
+```sh
+claude plugin marketplace update chet-plugins
+claude plugin update agy@chet-plugins
+```
+
+Then run `/reload-plugins` in any open session.
+
+Each plugin pins `version` in its own `plugin.json`. Claude Code compares that
+version when it updates, so a plugin repository that pushes commits without
+raising its version does not deliver them to existing installs. New installs
+still receive the current tree. Plugin maintainers should treat a version bump
+as the release signal.
+
+## Uninstall
+
+```sh
+claude plugin uninstall agy@chet-plugins
+```
+
+Removing the marketplace also uninstalls every plugin installed from it:
+
+```sh
+claude plugin marketplace remove chet-plugins
+```
+
+To keep using a plugin after removing this catalog, add its standalone
+marketplace first (for example `claude plugin marketplace add
+developingchet/claude-agy`), then remove `chet-plugins`.
+
+## How it works
+
+```mermaid
+flowchart LR
+  A["Plugin repositories<br/>developingchet/*"] -->|".claude-plugin/plugin.json"| B["Daily catalog sync"]
+  B -->|"pull request"| C["chet-plugins marketplace"]
+  C -->|"install"| D["Claude Code"]
+```
+
+The sync workflow lists public repositories owned by `developingchet`, reads each
+`.claude-plugin/plugin.json`, and proposes catalog additions, removals, and
+metadata changes as a pull request. It never merges and never copies plugin
+source into this repository.
+
+Only public repositories with a `.claude-plugin/plugin.json` at their root are
+eligible. A plugin in a subdirectory, a repository without a manifest, a fork,
+an archived repository, and a private repository are out of scope.
+
+## Add a plugin
+
+1. Publish the plugin in its own public repository under `developingchet`.
+2. Add `.claude-plugin/plugin.json` at the repository root. It needs a unique
+   lowercase kebab-case `name` that matches the directory, a `description`, and
+   an `license`; `keywords` are optional.
+3. Run the **Sync catalog** workflow manually, or wait for the daily run.
+4. Review the pull request. The plugin repository is the source of truth; this
+   repository only gains a catalog entry.
+
+Do not edit `.claude-plugin/marketplace.json` or the generated table by hand.
+The sync workflow rewrites both.
+
+## Troubleshooting
+
+**`Plugin "agy" not found in marketplace "chet-plugins"`**
+
+Refresh the catalog with `claude plugin marketplace update chet-plugins` and use
+the plugin's manifest name before `@`.
+
+**`agy is already at the latest version`**
+
+The plugin's `version` has not changed since your install. Check the plugin's
+releases; a commit without a version bump is not a release.
+
+**The same plugin loads from two marketplaces**
+
+Disable or uninstall one copy. `agy@claude-agy` and `agy@chet-plugins` share the
+manifest name `agy`; Claude Code loads one copy and reports the other's hooks as
+left out.
+
+**`ssh: connect to host github.com port 22` during install or update**
+
+Set `CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1` for the command, or configure a working
+SSH key. Install can fall back to HTTPS on its own; update does not always do so.
+
+**A session still has the old code**
+
+Run `/reload-plugins`, or start a new session. Updating a copied plugin
+mid-session does not switch hooks, MCP servers, or LSP servers until reload.
+
+**A repository disappeared from the catalog**
+
+The repository became private, archived, forked, or lost its manifest. The sync
+workflow opens a removal pull request; it does not silently rewrite `main`.
+
+## Security
+
+This repository contains catalog metadata, not plugin code. Installing a plugin
+runs code from that plugin's repository with your Claude Code permissions; review
+the plugin before installing it.
+
+Report catalog or automation vulnerabilities through GitHub's private
+vulnerability reporting for this repository. Report vulnerabilities in a plugin
+through that plugin repository's own security policy.
+
+## License
+
+MIT. Each plugin is licensed in its own repository.

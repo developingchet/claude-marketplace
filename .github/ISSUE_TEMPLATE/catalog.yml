@@ -1,0 +1,62 @@
+name: Catalog problem
+description: Report a missing, stale, or incorrect marketplace entry.
+title: "[catalog] "
+labels: ["catalog"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not include credentials, private repository data, or personal paths.
+        For a security vulnerability, follow SECURITY.md and do not open a public issue.
+
+  - type: input
+    id: plugin
+    attributes:
+      label: Plugin name
+      description: The marketplace entry name, such as agy.
+      placeholder: agy
+    validations:
+      required: true
+
+  - type: input
+    id: repository
+    attributes:
+      label: Plugin repository
+      description: The GitHub repository the catalog should point at.
+      placeholder: https://github.com/developingchet/claude-agy
+    validations:
+      required: true
+
+  - type: input
+    id: claude-version
+    attributes:
+      label: Claude Code version
+      description: Output of `claude --version`.
+      placeholder: 2.1.340
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is wrong
+      description: Describe the missing, stale, or incorrect catalog data, with the command and its output.
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Sanitized output
+      description: Paste relevant command output with credentials and private data removed.
+      render: text
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: security
+    attributes:
+      label: Security
+      options:
+        - label: This report is not a security vulnerability.
+          required: true

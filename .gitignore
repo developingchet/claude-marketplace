@@ -1,0 +1,17 @@
+# Local Claude Code state: never commit this
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+
+# Local tool state
+.serena/
+
+# Dependencies and local output
+node_modules/
+*.log
+.env
+.env.*
+
+# Editor and OS files
+.DS_Store
+Thumbs.db

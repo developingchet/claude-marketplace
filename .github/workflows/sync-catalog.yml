@@ -1,0 +1,150 @@
+name: Sync catalog
+
+on:
+  schedule:
+    - cron: "23 5 * * *"
+  workflow_dispatch:
+    inputs:
+      allow_mass_removal:
+        description: "Allow removing more than half of the catalog"
+        required: false
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths:
+      - "scripts/**"
+      - "package.json"
+      - ".github/workflows/sync-catalog.yml"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: sync-catalog
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ALLOW_MASS_REMOVAL: ${{ inputs.allow_mass_removal }}
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Refresh the catalog
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: >-
+          node scripts/sync-catalog.mjs
+          --result-file "$RUNNER_TEMP/result.json"
+          --summary-file "$RUNNER_TEMP/summary.md"
+          --commit-message-file "$RUNNER_TEMP/commit.txt"
+
+      - name: Read the sync result
+        id: result
+        run: |
+          changed="$(node -e 'const r = require(process.env.RUNNER_TEMP + "/result.json"); process.stdout.write(String(r.changed));')"
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+
+      - name: Validate the generated catalog
+        if: steps.result.outputs.changed == 'true'
+        env:
+          CLAUDE_CONFIG_DIR: ${{ runner.temp }}/claude-config
+          DISABLE_AUTOUPDATER: "1"
+        run: |
+          node scripts/validate-catalog.mjs --strict
+          npx --yes @anthropic-ai/claude-code@2.1.340 plugin validate . --strict
+
+      - name: Check that only generated files changed
+        if: steps.result.outputs.changed == 'true'
+        run: |
+          changed_files="$(git status --porcelain | sed -E 's/^.. //')"
+          if [ -n "$changed_files" ]; then
+            while IFS= read -r file; do
+              case "$file" in
+                .claude-plugin/marketplace.json|README.md) ;;
+                *)
+                  echo "::error::Unexpected file changed: $file"
+                  exit 1
+                  ;;
+              esac
+            done <<< "$changed_files"
+          fi
+
+      - name: Commit and push the catalog branch
+        if: steps.result.outputs.changed == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote set-url origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch origin +catalog/update:refs/remotes/origin/catalog/update 2>/dev/null || true
+          if git show-ref --verify --quiet refs/remotes/origin/catalog/update; then
+            bad="$(git log --format='%ae%n%ce' HEAD..refs/remotes/origin/catalog/update | grep -vxF '41898282+github-actions[bot]@users.noreply.github.com' || true)"
+            if [ -n "$bad" ]; then
+              echo "::error::catalog/update contains commits not authored or committed by the sync bot; refusing to overwrite."
+              exit 1
+            fi
+            if git diff --quiet refs/remotes/origin/catalog/update -- .claude-plugin/marketplace.json README.md; then
+              echo "catalog/update already contains the generated files; skipping the push."
+              exit 0
+            fi
+          fi
+          git switch -c catalog/update
+          git add .claude-plugin/marketplace.json README.md
+          git commit -F "$RUNNER_TEMP/commit.txt"
+          git push --force-with-lease origin HEAD:catalog/update
+
+      - name: Open or update the catalog pull request
+        if: steps.result.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          existing="$(gh pr list --head catalog/update --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$existing" ]; then
+            gh pr edit "$existing" \
+              --title "chore(catalog): refresh plugin catalog" \
+              --body-file "$RUNNER_TEMP/summary.md"
+            echo "Updated pull request #$existing."
+            exit 0
+          fi
+          if ! gh pr create \
+            --base main \
+            --head catalog/update \
+            --title "chore(catalog): refresh plugin catalog" \
+            --body-file "$RUNNER_TEMP/summary.md"; then
+            {
+              echo "## Catalog pull request could not be opened"
+              echo ""
+              echo "Enable **Settings → Actions → General → Workflow permissions → Allow GitHub Actions to create and approve pull requests**, then rerun this workflow."
+              echo ""
+              echo "The branch is pushed. Open it from:"
+              echo ""
+              echo "https://github.com/${GITHUB_REPOSITORY}/compare/main...catalog/update"
+              echo ""
+              cat "$RUNNER_TEMP/summary.md"
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Could not create the catalog pull request; see the job summary."
+            exit 1
+          fi
+
+      - name: Record a no-change run
+        if: steps.result.outputs.changed != 'true'
+        run: cat "$RUNNER_TEMP/summary.md" >> "$GITHUB_STEP_SUMMARY"

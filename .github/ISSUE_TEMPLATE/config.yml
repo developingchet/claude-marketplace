@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Plugin issues
+    url: https://github.com/developingchet/claude-marketplace#plugins
+    about: The plugin table links each plugin's repository; report bugs and feature requests there.
+  - name: Security report
+    url: https://github.com/developingchet/claude-marketplace/security/advisories/new
+    about: Report a marketplace or automation vulnerability privately.

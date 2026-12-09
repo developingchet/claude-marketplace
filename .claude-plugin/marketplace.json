@@ -1,0 +1,99 @@
+{
+  "name": "chet-plugins",
+  "description": "Claude Code plugins by developingchet.",
+  "owner": {
+    "name": "developingchet",
+    "url": "https://github.com/developingchet"
+  },
+  "plugins": [
+    {
+      "name": "agy",
+      "displayName": "Antigravity (AGY)",
+      "description": "Delegate scoped Claude Code tasks to Google's official Antigravity CLI (agy) in fail-closed Auto or read-only mode, and migrate compatible configs safely.",
+      "source": {
+        "source": "github",
+        "repo": "developingchet/claude-agy"
+      },
+      "author": {
+        "name": "developingchet"
+      },
+      "homepage": "https://github.com/developingchet/claude-agy",
+      "repository": "https://github.com/developingchet/claude-agy",
+      "license": "MIT",
+      "tags": [
+        "claude-code",
+        "antigravity",
+        "agy",
+        "delegation",
+        "auto-mode",
+        "acp",
+        "windows",
+        "wsl"
+      ]
+    },
+    {
+      "name": "heads-up-relay",
+      "displayName": "Heads-up Relay",
+      "description": "Adds the built-in You should know reviewer's notes to the main conversation as unverified context, without starting a turn. Needs the built-in reviewer, which is not available to every account.",
+      "source": {
+        "source": "github",
+        "repo": "developingchet/heads-up-relay"
+      },
+      "author": {
+        "name": "developingchet"
+      },
+      "homepage": "https://github.com/developingchet/heads-up-relay",
+      "repository": "https://github.com/developingchet/heads-up-relay",
+      "license": "MIT",
+      "tags": [
+        "you-should-know",
+        "heads-up",
+        "context",
+        "reviewer"
+      ]
+    },
+    {
+      "name": "mythos-router",
+      "displayName": "Mythos Router",
+      "description": "Lets agents on any model start subagents on Claude Mythos: two Mythos agent types with a configurable effort level, optional routing of other subagents, and an optional check for newer Mythos releases. Needs an account with Mythos access.",
+      "source": {
+        "source": "github",
+        "repo": "developingchet/mythos-router"
+      },
+      "author": {
+        "name": "developingchet"
+      },
+      "homepage": "https://github.com/developingchet/mythos-router",
+      "repository": "https://github.com/developingchet/mythos-router",
+      "license": "MIT",
+      "tags": [
+        "mythos",
+        "subagents",
+        "model-routing",
+        "security-research"
+      ]
+    },
+    {
+      "name": "vuln-hunt",
+      "displayName": "vuln-hunt",
+      "description": "Workflow for authorized source-code vulnerability research: Git-attested scope, read-only research agents, unit-by-unit coverage and independently verified findings.",
+      "source": {
+        "source": "github",
+        "repo": "developingchet/vuln-hunt"
+      },
+      "author": {
+        "name": "developingchet"
+      },
+      "homepage": "https://github.com/developingchet/vuln-hunt",
+      "repository": "https://github.com/developingchet/vuln-hunt",
+      "license": "MIT",
+      "tags": [
+        "security",
+        "vulnerability-research",
+        "code-audit",
+        "static-analysis",
+        "workflow"
+      ]
+    }
+  ]
+}
