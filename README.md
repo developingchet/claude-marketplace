@@ -27,6 +27,17 @@ claude plugin install agy@chet-plugins
 Each plugin's own repository remains the source of truth. The table above is
 generated from each plugin's `.claude-plugin/plugin.json`.
 
+## See the plugins in action
+
+Each 23-second demo links to a captioned GIF and a text walkthrough.
+
+| Plugin | Demo |
+| --- | --- |
+| AGY | [Find a coupon bug and prove the fix](https://github.com/developingchet/claude-agy/blob/main/demos/scenarios/02-review-to-fix.md) |
+| Heads-up Relay | [Follow a reviewer note into the current turn](https://github.com/developingchet/heads-up-relay/blob/4d6e7c600f47fb62fdba8cc8ba0146db9cd0855f/demos/scenarios/01-note-relayed.md) |
+| Mythos Router | [Triage a sign-in alert with Mythos](https://github.com/developingchet/mythos-router/blob/61f476e7d00357aea4aa6badd70f92939f2ebc30/demos/scenarios/01-delegate-to-mythos.md) |
+| vuln-hunt | [Follow a dynamic workflow from approval to report](https://github.com/developingchet/vuln-hunt/blob/90d714346ed08b566d0a924460223f1769b36bda/demos/scenarios/01-scan-to-report.md) |
+
 ## Requirements
 
 The catalog is validated with Claude Code 2.1.340. Each plugin keeps its own
