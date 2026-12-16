@@ -6,9 +6,12 @@ only: every plugin stays in its own repository, with its own releases, issues,
 documentation, and standalone installation path.
 
 The GitHub repository is `developingchet/claude-marketplace`; the marketplace
-identifier is `chet-plugins`. Install commands use the identifier:
+identifier is `chet-plugins`. Use HTTPS for GitHub. In PowerShell, set
+`$env:CLAUDE_CODE_PLUGIN_PREFER_HTTPS = '1'` before running Claude Code.
+In Bash or Zsh, use the export shown below.
 
 ```sh
+export CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1
 claude plugin marketplace add developingchet/claude-marketplace
 claude plugin install agy@chet-plugins
 ```
@@ -72,7 +75,16 @@ READMEs. Installation alone cannot confirm access to a model or reviewer.
 
 ## Install
 
-Add the marketplace once, then install the plugins you want:
+Set `CLAUDE_CODE_PLUGIN_PREFER_HTTPS` to `1` in the shell that starts Claude Code
+so marketplace and plugin downloads use HTTPS. This setting lasts for the shell
+session. In PowerShell, run
+
+```powershell
+$env:CLAUDE_CODE_PLUGIN_PREFER_HTTPS = '1'
+```
+
+In Bash or Zsh, run `export CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1`. Then add the
+marketplace once and install the plugins you want.
 
 ```sh
 claude plugin marketplace add developingchet/claude-marketplace
@@ -98,15 +110,9 @@ Inside a Claude Code session, use the same commands with `/plugin`:
 Verify the result with `claude plugin list`. The installed plugin appears as
 `agy@chet-plugins` with `Status: enabled`; `/plugin` lists the same entry.
 
-If SSH is not configured, the shell install usually falls back to HTTPS and
-prints `SSH not configured, cloning via HTTPS`. Installs from `/plugin` inside a
-session do not fall back, and updates do not always do so either. If you have no
-working GitHub SSH key, port 22 is blocked, or your network monitors SSH
-connections, set `CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1` before installing or
-updating.
-
 ## Updates
 
+In a new shell, repeat the [HTTPS setup](#install) before updating.
 Third-party marketplaces do not auto-update by default. Enable auto-update under
 `/plugin` → **Marketplaces** → `chet-plugins`, or update explicitly:
 
@@ -190,8 +196,9 @@ left out.
 
 **`ssh: connect to host github.com port 22` during install or update**
 
-Set `CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1` for the command, or configure a working
-SSH key. Install can fall back to HTTPS on its own; update does not always do so.
+Repeat the [HTTPS setup](#install), restart Claude Code from that shell and
+retry the command. An SSH timeout can interrupt an install or update before
+Claude Code retries over HTTPS.
 
 **A session still has the old code**
 
