@@ -15,12 +15,16 @@ import {
   stableStringify,
   validateCatalogStructure,
 } from "./lib/catalog.mjs";
+import { demoLinks, checkDemo, decodeGif, validateCompatibility } from "./lib/demos.mjs";
 import { getPluginManifest, getRepo } from "./lib/github.mjs";
 
 function parseArgs(argv) {
   const options = {
     root: process.cwd(),
     online: false,
+    catalogOnly: false,
+    checkDemos: false,
+    decodeGifs: false,
     validatePlugins: false,
     strict: false,
     json: false,
@@ -38,6 +42,16 @@ function parseArgs(argv) {
       return next;
     };
     switch (argument) {
+      case "--catalog-only":
+        options.catalogOnly = true;
+        break;
+      case "--decode-gifs":
+        options.decodeGifs = true;
+        options.checkDemos = true;
+        break;
+      case "--check-demos":
+        options.checkDemos = true;
+        break;
       case "--root":
         options.root = value();
         break;
@@ -212,6 +226,16 @@ async function main() {
 
   if (block !== expectedBlock) {
     errors.push("README.md catalog block is stale; run npm run sync.");
+  }
+
+  // Sync owns the generated table only. The normal PR checks enforce hand-written demo coverage.
+  const demos = options.catalogOnly && !options.online && !options.checkDemos ? [] : demoLinks(readme, catalog.plugins);
+  if (!options.catalogOnly || options.online || options.checkDemos) validateCompatibility(readme, catalog.plugins);
+  if (options.online || options.checkDemos) {
+    for (const demo of demos) {
+      try { await checkDemo(demo, undefined, options.decodeGifs ? decodeGif : undefined); }
+      catch (error) { errors.push(demo.name + " demo: " + error.message); }
+    }
   }
 
   if (options.online) {

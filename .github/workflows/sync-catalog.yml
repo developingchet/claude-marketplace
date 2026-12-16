@@ -68,7 +68,7 @@ jobs:
           CLAUDE_CONFIG_DIR: ${{ runner.temp }}/claude-config
           DISABLE_AUTOUPDATER: "1"
         run: |
-          node scripts/validate-catalog.mjs --strict
+          node scripts/validate-catalog.mjs --strict --catalog-only
           npx --yes @anthropic-ai/claude-code@2.1.340 plugin validate . --strict
 
       - name: Check that only generated files changed
@@ -117,7 +117,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          existing="$(gh pr list --head catalog/update --state open --json number --jq '.[0].number // empty')"
+          existing="$(gh pr list --head catalog/update --base main --state open --json number,isCrossRepository,author --jq '[.[] | select(.isCrossRepository == false and .author.login == "app/github-actions")][0].number // empty')"
           if [ -n "$existing" ]; then
             gh pr edit "$existing" \
               --title "chore(catalog): refresh plugin catalog" \
@@ -144,6 +144,12 @@ jobs:
             echo "::error::Could not create the catalog pull request; see the job summary."
             exit 1
           fi
+
+      - name: Retire superseded automated catalog pull requests
+        if: steps.result.outputs.changed == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/reconcile-catalog-pr.mjs "$RUNNER_TEMP/result.json"
 
       - name: Record a no-change run
         if: steps.result.outputs.changed != 'true'

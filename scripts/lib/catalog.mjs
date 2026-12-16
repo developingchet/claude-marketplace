@@ -533,6 +533,18 @@ export function buildSummaryMarkdown(changes, warnings = [], notes = []) {
     "",
     "Validation: unit tests, offline catalog checks, and `claude plugin validate . --strict`.",
   );
+  if (changes.added.length || changes.removed.length) {
+    lines.push("", "### Manual README checks before merge", "");
+    for (const [action, names] of [["Add", changes.added], ["Remove", changes.removed]]) {
+      for (const name of names) {
+        lines.push("- [ ] " + action + " the demo, requirements and compatibility rows for " + escapeMarkdown(name) + ".");
+      }
+    }
+    lines.push(
+      "- [ ] Run `npm test`, `npm run validate` and `node scripts/validate-catalog.mjs --decode-gifs --strict`.",
+      "- [ ] Confirm the full Validate catalog workflow passes on the final PR commit.",
+    );
+  }
   if (changes.removed.length > 0) {
     lines.push(
       "",
