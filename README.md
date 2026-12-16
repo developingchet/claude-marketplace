@@ -35,24 +35,43 @@ Each 23-second demo links to a captioned GIF and a text walkthrough.
 | --- | --- |
 | AGY | [Find a coupon bug and prove the fix](https://github.com/developingchet/claude-agy/blob/main/demos/scenarios/02-review-to-fix.md) |
 | Heads-up Relay | [Follow a reviewer note into the current turn](https://github.com/developingchet/heads-up-relay/blob/4d6e7c600f47fb62fdba8cc8ba0146db9cd0855f/demos/scenarios/01-note-relayed.md) |
-| Mythos Router | [Triage a sign-in alert with Mythos](https://github.com/developingchet/mythos-router/blob/61f476e7d00357aea4aa6badd70f92939f2ebc30/demos/scenarios/01-delegate-to-mythos.md) |
+| Mythos Router | [Triage a sign-in alert with Mythos](https://github.com/developingchet/mythos-router/blob/4d7a0bc270a6f94f803324f5ad645bc2ad828279/demos/scenarios/01-delegate-to-mythos.md) |
 | vuln-hunt | [Follow a dynamic workflow from approval to report](https://github.com/developingchet/vuln-hunt/blob/90d714346ed08b566d0a924460223f1769b36bda/demos/scenarios/01-scan-to-report.md) |
 
 ## Requirements
 
-The catalog is validated with Claude Code 2.1.340. Each plugin keeps its own
-runtime requirements:
+Choose a plugin by what you want to do. Catalog CI pins Claude Code 2.1.340.
+The versions below are documented requirements. Access can also depend on your account.
 
-- **agy** needs Node.js 22 or later and a signed-in
-  [Antigravity CLI](https://github.com/developingchet/claude-agy#before-you-install).
-- **vuln-hunt** needs dynamic workflows, Git, Node.js, and a strong model. Use it
-  only on code you are authorized to test.
-- **mythos-router** needs an account with Claude Mythos access.
-- **heads-up-relay** needs Claude Code's built-in You should know reviewer, which
-  is not available to every account.
+| I want to | Install | Claude Code and additional requirements |
+| --- | --- | --- |
+| Delegate coding or get a second opinion | `agy` | Mods enabled, Node.js 22+ and a signed-in [Antigravity CLI](https://github.com/developingchet/claude-agy#before-you-install) |
+| Forward reviewer notes into a conversation | `heads-up-relay` | 2.1.287+ with the built-in You should know reviewer available |
+| Route subagents to Mythos | `mythos-router` | 2.1.327+ and an account with Mythos access |
+| Review code I am authorized to test | `vuln-hunt` | 2.1.305+ with dynamic workflows enabled, Git, Node.js and a suitable model |
 
 Read each plugin's README before installing. The catalog does not grant access
 to any service.
+
+## Compatibility and first check
+
+These are the Claude Code versions pinned in the plugin repositories for validation.
+The platform column describes test coverage. Account access and policy can still
+limit live behavior. Check `/plugin` for installation and enablement first.
+
+| Plugin | CI version | Platform coverage | First check and recovery |
+| --- | --- | --- | --- |
+| `agy` | 2.1.337 | Windows, Linux and WSL | Run `/agy-doctor` for dependencies and defaults, then `/agy-status` for current work and `/agy-runs` for past outcomes. |
+| `heads-up-relay` | 2.1.337 | Linux CI and Windows interactive checks | Enable the built-in reviewer. Use `/relay-status` for activity and delivery counts. Reads alone leave eligibility unknown. |
+| `mythos-router` | 2.1.337 | Linux CI and Windows interactive checks | Use `/mythos-subagents status` for effective routing. An explicit `verify` probes the model and may consume quota. |
+| `vuln-hunt` | 2.1.325 | Linux and Windows, manual installer on Windows | Check workflow availability and installation method. For manual installs, `-Status` compares installed files with the package. |
+
+On Windows, Claude Code 2.1.348 installed, upgraded and removed all four release
+candidates in an isolated local marketplace. Interactive checks covered AGY 0.1.4
+with AGY CLI 1.5.31 and Mythos Router 0.0.3 with Mythos 5.2. Heads-up Relay 0.0.9
+saw reviewer activity, but delivery still needs a real reviewer offer. The
+vuln-hunt 0.1.2 check covered packaging and installation only. The public
+marketplace follows each repository's default branch.
 
 ## Install
 

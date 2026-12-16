@@ -34,6 +34,10 @@ jobs:
       - name: Validate the catalog without network access
         run: node scripts/validate-catalog.mjs --strict
 
+      - name: Verify public walkthroughs and animated GIFs
+        if: github.event_name == 'pull_request' || github.event_name == 'push'
+        run: node scripts/validate-catalog.mjs --check-demos --strict
+
       - name: Validate the marketplace manifest
         env:
           CLAUDE_CONFIG_DIR: ${{ runner.temp }}/claude-config

@@ -54,3 +54,26 @@ plugin vulnerability through that plugin repository's own security policy.
 
 Be respectful and specific. Report conduct concerns to the maintainer through
 GitHub; do not use the security reporting channel for conduct issues.
+
+## Demo and catalog maintenance
+
+Keep one demo row per plugin under the demo heading. Link the owning repository's
+`main` or a full commit ID and use a captioned relative GIF in the walkthrough.
+Use `No demo — reason` for an intentional exemption. Refresh deliberate pins when
+publishing new recordings. Run `npm run validate:online` to check the public pages
+and GIF structure. The checks fetch data only and run no plugin code.
+
+A no-change sync closes a superseded same-repository catalog PR only after checking
+bot identity, branch, base, commit history and generated files. Other PRs need manual review.
+
+## Plugin release checks
+
+Before recommending a release, record the revision, operating system and Claude Code
+version alongside each result. Keep simulated tests separate from live observations.
+
+- Run the repository's offline suite and strict plugin validation.
+- Exercise a fresh install, upgrade and uninstall in a disposable profile. Confirm user edits survive.
+- Verify the documented first action and check the corresponding status or receipt.
+- Record account or platform requirements for any test that could not run.
+- Check public walkthroughs, captions and links. Keep illustrative sequences labeled.
+- Verify the changelog, package versions and release checksums before tagging.
