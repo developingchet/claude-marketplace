@@ -15,7 +15,7 @@ import {
   stableStringify,
   validateCatalogStructure,
 } from "./lib/catalog.mjs";
-import { demoLinks, checkDemo, validateCompatibility } from "./lib/demos.mjs";
+import { demoLinks, checkDemo, decodeGif, validateCompatibility } from "./lib/demos.mjs";
 import { getPluginManifest, getRepo } from "./lib/github.mjs";
 
 function parseArgs(argv) {
@@ -24,6 +24,7 @@ function parseArgs(argv) {
     online: false,
     catalogOnly: false,
     checkDemos: false,
+    decodeGifs: false,
     validatePlugins: false,
     strict: false,
     json: false,
@@ -43,6 +44,10 @@ function parseArgs(argv) {
     switch (argument) {
       case "--catalog-only":
         options.catalogOnly = true;
+        break;
+      case "--decode-gifs":
+        options.decodeGifs = true;
+        options.checkDemos = true;
         break;
       case "--check-demos":
         options.checkDemos = true;
@@ -228,7 +233,7 @@ async function main() {
   if (!options.catalogOnly || options.online || options.checkDemos) validateCompatibility(readme, catalog.plugins);
   if (options.online || options.checkDemos) {
     for (const demo of demos) {
-      try { await checkDemo(demo); }
+      try { await checkDemo(demo, undefined, options.decodeGifs ? decodeGif : undefined); }
       catch (error) { errors.push(demo.name + " demo: " + error.message); }
     }
   }

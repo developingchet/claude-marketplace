@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { validateCompatibility, demoLinks, animatedGif, checkDemo } from "../scripts/lib/demos.mjs";
 import { readFileSync } from "node:fs";
-import { buildReadmeBlock, extractReadmeBlock } from "../scripts/lib/catalog.mjs";
+import { buildSummaryMarkdown, buildReadmeBlock, extractReadmeBlock } from "../scripts/lib/catalog.mjs";
 import { reconcileCatalogPr, botCatalogPr, generatedOnly, cleanSync } from "../scripts/lib/catalog-pr.mjs";
 
 const plugins = [{ name: "demo", source: { repo: "owner/plugin" } }];
@@ -22,10 +22,23 @@ test("a walkthrough must have an animated GIF in the same repository and ref", a
   const frame = "2c0000000001000100000202440100";
   const gif = Buffer.from(header + frame + frame + "3b", "hex");
   assert.ok(animatedGif(gif));
+  const noPalette = "47494638396101000100000000";
+  assert.equal(animatedGif(Buffer.from(noPalette + frame + frame + "3b", "hex")), false);
+  const outside = Buffer.from(gif);
+  outside.writeUInt16LE(1, header.length / 2 + 1);
+  assert.equal(animatedGif(outside), false);
+  const huge = Buffer.from(gif);
+  huge.writeUInt16LE(65535, 6);
+  huge.writeUInt16LE(65535, 8);
+  assert.equal(animatedGif(huge), false);
   assert.equal(animatedGif(gif.subarray(0, -1)), false);
   assert.equal(animatedGif(Buffer.from(header + frame + "3b", "hex")), false);
   const fetchPage = async url => url.endsWith(".gif") ? gif : Buffer.from("![Watch](../demo.gif)");
   await checkDemo(link, fetchPage);
+  await assert.rejects(checkDemo(link, fetchPage, bytes => {
+    assert.deepEqual(bytes, gif);
+    throw new Error("decoder rejected pixels");
+  }), /decoder rejected pixels/);
   await assert.rejects(checkDemo(link, async () => Buffer.from("![Watch](https://example.com/x.gif)")));
   await assert.rejects(checkDemo(link, async () => Buffer.from("![Watch](../bad.gif)")));
 });
@@ -101,4 +114,30 @@ test("compatibility lists each catalog plugin once with a tested version and fir
   for (const bad of ["", line + line, line.replace("2.1.337", "latest"), line.replace("demo", "unknown")]) {
     assert.throws(() => validateCompatibility(heading + bad, plugins));
   }
+});
+
+test("manual tables use the catalog name independently of the display label", () => {
+  for (const name of ["tool.v2", "tool_v2", "tool-v2", "tool..v2", "_tool", "a".repeat(129)]) {
+    const entries = [{ name, source: plugins[0].source }];
+    const demos = () => demoLinks(section + row.replace("Demo", "`" + name + "` (New label)"), entries);
+    const compat = () => validateCompatibility("## Compatibility and first check\n| `" + name + "` | 2.1.348 | Windows | Check status |", entries);
+    if (["tool.v2", "tool_v2", "tool-v2"].includes(name)) {
+      assert.equal(demos()[0].name, name);
+      assert.equal(demoLinks(section + row.replace("Demo", name), entries)[0].name, name);
+      compat();
+    } else {
+      assert.throws(demos);
+      assert.throws(compat);
+    }
+  }
+});
+
+test("membership changes request explicit manual table updates and full validation", () => {
+  const changes = { added: ["new-tool"], removed: ["old-tool"], updated: [] };
+  const summary = buildSummaryMarkdown(changes);
+  assert.match(summary, /Add the demo, requirements and compatibility rows for new-tool/);
+  assert.match(summary, /Remove the demo, requirements and compatibility rows for old-tool/);
+  assert.match(summary, /--decode-gifs/);
+  assert.match(summary, /full Validate catalog workflow/);
+  assert.doesNotMatch(buildSummaryMarkdown({ added: [], removed: [], updated: [] }), /Manual README checks/);
 });

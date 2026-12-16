@@ -33,10 +33,10 @@ Each 23-second demo links to a captioned GIF and a text walkthrough.
 
 | Plugin | Demo |
 | --- | --- |
-| AGY | [Find a coupon bug and prove the fix](https://github.com/developingchet/claude-agy/blob/main/demos/scenarios/02-review-to-fix.md) |
-| Heads-up Relay | [Follow a reviewer note into the current turn](https://github.com/developingchet/heads-up-relay/blob/4d6e7c600f47fb62fdba8cc8ba0146db9cd0855f/demos/scenarios/01-note-relayed.md) |
-| Mythos Router | [Triage a sign-in alert with Mythos](https://github.com/developingchet/mythos-router/blob/4d7a0bc270a6f94f803324f5ad645bc2ad828279/demos/scenarios/01-delegate-to-mythos.md) |
-| vuln-hunt | [Follow a dynamic workflow from approval to report](https://github.com/developingchet/vuln-hunt/blob/90d714346ed08b566d0a924460223f1769b36bda/demos/scenarios/01-scan-to-report.md) |
+| `agy` | [Find a coupon bug and prove the fix](https://github.com/developingchet/claude-agy/blob/main/demos/scenarios/02-review-to-fix.md) |
+| `heads-up-relay` | [Follow a reviewer note into the current turn](https://github.com/developingchet/heads-up-relay/blob/4d6e7c600f47fb62fdba8cc8ba0146db9cd0855f/demos/scenarios/01-note-relayed.md) |
+| `mythos-router` | [Triage a sign-in alert with Mythos](https://github.com/developingchet/mythos-router/blob/4d7a0bc270a6f94f803324f5ad645bc2ad828279/demos/scenarios/01-delegate-to-mythos.md) |
+| `vuln-hunt` | [Follow a dynamic workflow from approval to report](https://github.com/developingchet/vuln-hunt/blob/90d714346ed08b566d0a924460223f1769b36bda/demos/scenarios/01-scan-to-report.md) |
 
 ## Requirements
 
@@ -61,17 +61,14 @@ limit live behavior. Check `/plugin` for installation and enablement first.
 
 | Plugin | CI version | Platform coverage | First check and recovery |
 | --- | --- | --- | --- |
-| `agy` | 2.1.337 | Windows, Linux and WSL | Run `/agy-doctor` for dependencies and defaults, then `/agy-status` for current work and `/agy-runs` for past outcomes. |
-| `heads-up-relay` | 2.1.337 | Linux CI and Windows interactive checks | Enable the built-in reviewer. Use `/relay-status` for activity and delivery counts. Reads alone leave eligibility unknown. |
-| `mythos-router` | 2.1.337 | Linux CI and Windows interactive checks | Use `/mythos-subagents status` for effective routing. An explicit `verify` probes the model and may consume quota. |
-| `vuln-hunt` | 2.1.325 | Linux and Windows, manual installer on Windows | Check workflow availability and installation method. For manual installs, `-Status` compares installed files with the package. |
+| `agy` | 2.1.337 | Windows, Linux and macOS CI, plus WSL checks | Run `/agy-doctor` for dependencies and defaults, then `/agy-status` for current work and `/agy-runs` for past outcomes. |
+| `heads-up-relay` | 2.1.337 | Linux and Windows CI, plus Windows interactive checks | Enable the built-in reviewer. Use `/relay-status` for activity and delivery counts. A later request confirms timing only. Delivery on newer versions still needs a genuine offer. |
+| `mythos-router` | 2.1.337 | Linux and Windows CI, plus Windows interactive checks | Use `/mythos-subagents status` for effective routing. An explicit `verify` probes the model and may consume quota. |
+| `vuln-hunt` | 2.1.325 | Linux and Windows CI, manual installer on Windows | Check workflow availability and installation method. For manual installs, `-Status` compares installed files with the package. |
 
-On Windows, Claude Code 2.1.348 installed, upgraded and removed all four release
-candidates in an isolated local marketplace. Interactive checks covered AGY 0.1.4
-with AGY CLI 1.5.31 and Mythos Router 0.0.3 with Mythos 5.2. Heads-up Relay 0.0.9
-saw reviewer activity, but delivery still needs a real reviewer offer. The
-vuln-hunt 0.1.2 check covered packaging and installation only. The public
-marketplace follows each repository's default branch.
+The public marketplace installs from each plugin's default branch. The CI pins
+above describe automated checks. For live results, see the individual plugin
+READMEs. Installation alone cannot confirm access to a model or reviewer.
 
 ## Install
 

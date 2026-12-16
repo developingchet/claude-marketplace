@@ -36,7 +36,12 @@ jobs:
 
       - name: Verify public walkthroughs and animated GIFs
         if: github.event_name == 'pull_request' || github.event_name == 'push'
-        run: node scripts/validate-catalog.mjs --check-demos --strict
+        run: |
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          node scripts/validate-catalog.mjs --decode-gifs --strict
 
       - name: Validate the marketplace manifest
         env:

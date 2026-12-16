@@ -57,11 +57,16 @@ GitHub; do not use the security reporting channel for conduct issues.
 
 ## Demo and catalog maintenance
 
-Keep one demo row per plugin under the demo heading. Link the owning repository's
+When a plugin joins or leaves the catalog, update its demo, requirements and
+compatibility rows before merging. Start each demo and compatibility row with
+the exact plugin ID in backticks. The demo ID can also have a display label
+after it, as in `` `tool.v2` (Tool) ``. Keep one demo row per plugin. Link the owning repository's
 `main` or a full commit ID and use a captioned relative GIF in the walkthrough.
 Use `No demo — reason` for an intentional exemption. Refresh deliberate pins when
 publishing new recordings. Run `npm run validate:online` to check the public pages
-and GIF structure. The checks fetch data only and run no plugin code.
+and GIF structure. Use `node scripts/validate-catalog.mjs --decode-gifs --strict`
+with FFmpeg on PATH to decode the public GIFs as PR CI does. The checks accept
+GIFs up to 20 MiB and 16 megapixels per canvas. They run no plugin code.
 
 A no-change sync closes a superseded same-repository catalog PR only after checking
 bot identity, branch, base, commit history and generated files. Other PRs need manual review.
