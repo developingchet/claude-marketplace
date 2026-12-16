@@ -36,10 +36,10 @@ Each 23-second demo links to a captioned GIF and a text walkthrough.
 
 | Plugin | Demo |
 | --- | --- |
-| `agy` | [Find a coupon bug and prove the fix](https://github.com/developingchet/claude-agy/blob/main/demos/scenarios/02-review-to-fix.md) |
-| `heads-up-relay` | [Follow a reviewer note into the current turn](https://github.com/developingchet/heads-up-relay/blob/4d6e7c600f47fb62fdba8cc8ba0146db9cd0855f/demos/scenarios/01-note-relayed.md) |
-| `mythos-router` | [Triage a sign-in alert with Mythos](https://github.com/developingchet/mythos-router/blob/4d7a0bc270a6f94f803324f5ad645bc2ad828279/demos/scenarios/01-delegate-to-mythos.md) |
-| `vuln-hunt` | [Follow a dynamic workflow from approval to report](https://github.com/developingchet/vuln-hunt/blob/90d714346ed08b566d0a924460223f1769b36bda/demos/scenarios/01-scan-to-report.md) |
+| `agy` | [Find a coupon bug and prove the fix](https://github.com/developingchet/claude-agy/blob/f63d51186531917629cfe429b0008dca73166ea5/demos/scenarios/02-review-to-fix.md) |
+| `heads-up-relay` | [Follow a reviewer note into the current turn](https://github.com/developingchet/heads-up-relay/blob/ee77aba275d5f500a3158c9d7833841af8e8237b/demos/scenarios/01-note-relayed.md) |
+| `mythos-router` | [Triage a sign-in alert with Mythos](https://github.com/developingchet/mythos-router/blob/2faf77627cd35860cfc4297644428acca5943ea4/demos/scenarios/01-delegate-to-mythos.md) |
+| `vuln-hunt` | [Follow a dynamic workflow from approval to report](https://github.com/developingchet/vuln-hunt/blob/8c5f61bc27700aeaed0487610627ea7999b2ce80/demos/scenarios/01-scan-to-report.md) |
 
 ## Requirements
 
@@ -65,7 +65,7 @@ limit live behavior. Check `/plugin` for installation and enablement first.
 | Plugin | CI version | Platform coverage | First check and recovery |
 | --- | --- | --- | --- |
 | `agy` | 2.1.337 | Windows, Linux and macOS CI, plus WSL checks | Run `/agy-doctor` for dependencies and defaults, then `/agy-status` for current work and `/agy-runs` for past outcomes. |
-| `heads-up-relay` | 2.1.337 | Linux and Windows CI, plus Windows interactive checks | Enable the built-in reviewer. Use `/relay-status` for activity and delivery counts. A later request confirms timing only. Delivery on newer versions still needs a genuine offer. |
+| `heads-up-relay` | 2.1.337 | Linux and Windows CI, plus Windows interactive checks | Enable the built-in reviewer. Use `/relay-status` for activity and delivery counts. [Live delivery and recall](https://github.com/developingchet/heads-up-relay#verified-delivery-on-windows) passed on Windows with Claude Code 2.1.345, 2.1.347, 2.1.348 and 2.1.349. A later request alone confirms timing only. |
 | `mythos-router` | 2.1.337 | Linux and Windows CI, plus Windows interactive checks | Use `/mythos-subagents status` for effective routing. An explicit `verify` probes the model and may consume quota. |
 | `vuln-hunt` | 2.1.325 | Linux and Windows CI, manual installer on Windows | Check workflow availability and installation method. For manual installs, `-Status` compares installed files with the package. |
 
