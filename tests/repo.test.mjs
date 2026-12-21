@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { ARTIFACT_FILES } from "../scripts/lib/publish.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -95,17 +96,44 @@ test("workflow actions are pinned to full commit SHAs", () => {
   }
 });
 
-test("only the sync's publish job can write, and it installs no package", () => {
-  const sync = read(".github/workflows/sync-catalog.yml");
-  assert.match(sync, /^permissions: \{\}$/m);
-  const [before, publish] = sync.split(/^  publish:$/m);
-  const [header, generate] = before.split(/^  generate:$/m);
+function syncJobs() {
+  const text = read(".github/workflows/sync-catalog.yml");
+  const [header, generate, validate, publish] = text.split(/^  (?:generate|validate|publish):$/m);
+  return { text, header, generate, validate, publish };
+}
+
+test("only the sync's publish job can write, and only its validate job installs a package", () => {
+  const { header, generate, validate, publish } = syncJobs();
+  assert.match(header, /^permissions: \{\}$/m);
   assert.doesNotMatch(header, /: write\b/);
-  assert.match(generate, /^      contents: read$/m);
-  assert.doesNotMatch(generate, /: write\b/);
+  for (const job of [generate, validate]) {
+    assert.match(job, /^    permissions:\n      contents: read\n    [a-z]/m);
+    assert.doesNotMatch(job, /: write\b/);
+  }
   assert.match(publish, /^      contents: write\n      pull-requests: write$/m);
-  assert.doesNotMatch(publish, /(^|\s)(npm|npx|claude)\s/m);
+  for (const job of [generate, publish]) {
+    assert.doesNotMatch(job, /(^|\s)(npm (ci|install|i|exec)|npx|claude)\s/m);
+  }
+  assert.doesNotMatch(validate, /upload-artifact|^    outputs:/m);
+  assert.match(publish, /^    needs: \[generate, validate\]$/m);
   assert.doesNotMatch(read(".github/workflows/validate.yml"), /: write\b/);
+});
+
+test("the publish job takes the generate job's artifact and digests", () => {
+  const { text, generate, validate, publish } = syncJobs();
+  assert.doesNotMatch(text, /overwrite:/);
+  for (const job of [validate, publish]) {
+    assert.match(job, /artifact-ids: \$\{\{ needs\.generate\.outputs\.artifact_id \}\}/);
+  }
+  for (const { key } of ARTIFACT_FILES.values()) {
+    assert.equal(generate.includes(`${key}_sha256: \${{ steps.digest.outputs.${key}_sha256 }}`), true, key);
+    const env = `${key.toUpperCase()}_SHA256: \${{ needs.generate.outputs.${key}_sha256 }}`;
+    assert.equal(publish.includes(env), true, key);
+  }
+  // Expressions reach scripts through the environment, never as script text.
+  const scripts = [...text.matchAll(/^( +)(?:- )?run: (.*)\n((?:\1 .*\n|\n)*)/gm)];
+  assert.equal(scripts.length > 0, true);
+  for (const [, , first, rest] of scripts) assert.doesNotMatch(first + rest, /\$\{\{/);
 });
 
 test("workflows install Claude Code only from the committed lockfile", () => {

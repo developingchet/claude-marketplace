@@ -56,7 +56,9 @@ catalog.
 
 The sync workflow fetches `.claude-plugin/plugin.json` as data. It must never
 execute code from a discovered repository. Keep `GITHUB_TOKEN` at `contents: read`
-for validation and for the sync's `generate` job. Only the sync's `publish` job
-holds `contents: write` and `pull-requests: write`; it installs no package, runs
-only this repository's scripts and treats the downloaded artifact as data.
-Report vulnerabilities according to `SECURITY.md`.
+for validation and for the sync's `generate` and `validate` jobs. Only the
+sync's `publish` job holds `contents: write` and `pull-requests: write`; it
+installs no package, runs only this repository's scripts and uses the downloaded
+files only after matching them against the `generate` job's digests. Only the
+`validate` job installs packages. Report vulnerabilities according to
+`SECURITY.md`.

@@ -1,14 +1,19 @@
 import { execFileSync } from "node:child_process";
-import { appendFile, readFile, writeFile } from "node:fs/promises";
+import { appendFile, readFile } from "node:fs/promises";
 import process from "node:process";
 import { sanitizeText } from "./lib/catalog.mjs";
 import { CATALOG_BRANCH } from "./lib/catalog-pr.mjs";
-import { acceptArtifact, proposeCatalog } from "./lib/publish.mjs";
+import { ARTIFACT_FILES, acceptArtifact, digestArtifact, proposeCatalog } from "./lib/publish.mjs";
 
 const USAGE = [
-  "Usage: publish-catalog.mjs accept <artifact-directory> <commit-message-file>",
+  "Usage: publish-catalog.mjs digest <artifact-directory>",
+  "       publish-catalog.mjs accept <artifact-directory>",
   "       publish-catalog.mjs propose <summary-file> <commit-message-file>",
 ].join("\n");
+
+// The digest of each artifact file travels between jobs as a job output, and reaches
+// `accept` in an environment variable.
+const digestName = (key) => `${key.toUpperCase()}_SHA256`;
 
 const run = (command) => (...args) =>
   execFileSync(command, args, { encoding: "utf8", maxBuffer: 4 * 1024 * 1024 });
@@ -17,9 +22,19 @@ async function report(file, text) {
   if (file) await appendFile(file, text, "utf8");
 }
 
-async function accept(directory, commitMessageFile) {
-  const { changed, commitMessage } = await acceptArtifact(directory, process.cwd());
-  if (changed) await writeFile(commitMessageFile, commitMessage, "utf8");
+async function digest(directory) {
+  const lines = Object.entries(await digestArtifact(directory)).map(
+    ([key, value]) => `${key}_sha256=${value}\n`,
+  );
+  await report(process.env.GITHUB_OUTPUT, lines.join(""));
+  process.stdout.write(lines.join(""));
+}
+
+async function accept(directory) {
+  const digests = Object.fromEntries(
+    [...ARTIFACT_FILES.values()].map(({ key }) => [key, process.env[digestName(key)]]),
+  );
+  const { changed } = await acceptArtifact(directory, process.cwd(), digests);
   await report(process.env.GITHUB_OUTPUT, `changed=${changed}\n`);
   console.log(changed ? "The catalog has changes to propose." : "No catalog changes.");
 }
@@ -85,10 +100,12 @@ async function propose(summaryFile, commitMessageFile) {
 }
 
 async function main() {
-  const [command, first, second] = process.argv.slice(2);
-  const commands = { accept, propose };
-  if (!Object.hasOwn(commands, command) || !first || !second) throw new Error(USAGE);
-  await commands[command](first, second);
+  const [command, ...args] = process.argv.slice(2);
+  const commands = { digest, accept, propose };
+  if (!Object.hasOwn(commands, command) || args.length !== commands[command].length) {
+    throw new Error(USAGE);
+  }
+  await commands[command](...args);
 }
 
 main().catch((error) => {
