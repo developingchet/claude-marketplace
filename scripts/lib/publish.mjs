@@ -5,10 +5,12 @@ import {
   README_PATH,
   buildCommitMessage,
   diffEntries,
+  extractReadmeBlock,
   parseJson,
   replaceReadmeBlock,
   validateCatalogStructure,
 } from "./catalog.mjs";
+import { BOT_EMAIL, BOT_LOGIN, CATALOG_BRANCH, CATALOG_TITLE, botUser } from "./catalog-pr.mjs";
 
 // The files the job that holds a write token takes from the job that generated them,
 // with the largest size it reads. A pull request body holds at most 65536 characters.
@@ -85,4 +87,74 @@ export async function acceptArtifact(directory, root) {
   await writeFile(join(root, CATALOG_PATH), next.catalog, "utf8");
   await writeFile(join(root, README_PATH), next.readme, "utf8");
   return { changed: true, commitMessage };
+}
+
+// Pushes the checkout's generated files to the catalog branch and opens or updates its
+// pull request. A branch holding anyone else's unmerged commits is left as it is, and a
+// catalog that was turned down is not proposed again. `git` and `gh` run the command
+// with the given arguments, return its output and throw when it fails.
+export async function proposeCatalog({ root, repo, summaryFile, commitMessageFile, git, gh }) {
+  const read = async (name) => normalizeLines(await readFile(join(root, name), "utf8"));
+  const catalog = await read(CATALOG_PATH);
+  const readme = await read(README_PATH);
+  const table = extractReadmeBlock(readme);
+  const show = (ref, name) => normalizeLines(git("show", `${ref}:${name}`));
+  // Hand-written parts of the README do not count.
+  const holdsCatalog = (ref) => {
+    if (show(ref, CATALOG_PATH) !== catalog) return false;
+    const text = show(ref, README_PATH);
+    return text === readme || extractReadmeBlock(text) === table;
+  };
+  const fetchRef = (ref) => {
+    git("fetch", "--quiet", "--no-tags", "origin", ref);
+    return git("rev-parse", "FETCH_HEAD").trim();
+  };
+
+  const head = `${repo.split("/")[0]}:${CATALOG_BRANCH}`;
+  const pulls = JSON.parse(
+    gh("api", `repos/${repo}/pulls?state=all&base=main&head=${head}&sort=created&direction=desc&per_page=100`),
+  ).filter((pr) => pr.head?.repo?.full_name === repo && pr.head.ref === CATALOG_BRANCH && pr.base?.ref === "main");
+  const open = pulls.find((pr) => pr.state === "open");
+
+  const exists = git("ls-remote", "origin", `refs/heads/${CATALOG_BRANCH}`).trim() !== "";
+  const tip = exists ? fetchRef(`refs/heads/${CATALOG_BRANCH}`) : "";
+  // A squash or rebase merge leaves the branch's commits outside main.
+  const merged = pulls.some((pr) => pr.merged_at && pr.head.sha === tip);
+  const unmerged = tip && !merged
+    ? git("log", "--format=%ae%n%ce", `HEAD..${tip}`).split("\n").filter(Boolean)
+    : [];
+
+  if (unmerged.some((email) => email !== BOT_EMAIL)) {
+    return { outcome: open && holdsCatalog(tip) ? "maintained" : "blocked", pull: open?.number };
+  }
+
+  if (!open) {
+    const [closed] = pulls
+      .filter((pr) => pr.state === "closed" && !pr.merged_at && botUser(pr.user))
+      .sort((a, b) => b.closed_at.localeCompare(a.closed_at));
+    // The sync closes its own superseded pull requests, which turns nothing down.
+    const closedBy = closed && JSON.parse(gh("api", `repos/${repo}/issues/${closed.number}`)).closed_by?.login;
+    if (closed && closedBy !== BOT_LOGIN && holdsCatalog(fetchRef(`refs/pull/${closed.number}/head`))) {
+      return { outcome: "declined", pull: closed.number };
+    }
+  }
+
+  const pushed = unmerged.length > 0 && show(tip, CATALOG_PATH) === catalog && show(tip, README_PATH) === readme;
+  if (!pushed) {
+    git("switch", "--quiet", "-C", CATALOG_BRANCH);
+    git("add", "--", CATALOG_PATH, README_PATH);
+    git("-c", `user.name=${BOT_LOGIN}`, "-c", `user.email=${BOT_EMAIL}`, "commit", "--quiet", "-F", commitMessageFile);
+    // An empty expected value requires the branch not to exist yet.
+    const lease = `--force-with-lease=refs/heads/${CATALOG_BRANCH}:${tip}`;
+    git("push", "--quiet", lease, "origin", `HEAD:refs/heads/${CATALOG_BRANCH}`);
+  }
+
+  const body = ["--title", CATALOG_TITLE, "--body-file", summaryFile];
+  if (!open) {
+    gh("pr", "create", "--repo", repo, "--base", "main", "--head", CATALOG_BRANCH, ...body);
+    return { outcome: "opened" };
+  }
+  // A pull request opened by hand keeps its own title and description.
+  if (botUser(open.user)) gh("pr", "edit", String(open.number), "--repo", repo, ...body);
+  return { outcome: "updated", pull: open.number };
 }

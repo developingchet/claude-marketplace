@@ -11,8 +11,8 @@ repository points at those repositories with `github` sources.
 - `scripts/sync-catalog.mjs` — discovers plugin repositories and updates the
   catalog.
 - `scripts/validate-catalog.mjs` — validates the catalog offline and online.
-- `scripts/publish-catalog.mjs` - checks the generated files in the job that
-  opens the pull request.
+- `scripts/publish-catalog.mjs` - checks the generated files and opens the pull
+  request; `scripts/lib/publish.mjs` holds its rules.
 - `scripts/lib/catalog.mjs` — catalog rules, sanitization, and planning.
 - `scripts/lib/github.mjs` — GitHub API requests.
 - `tests/` — Node test runner suites.

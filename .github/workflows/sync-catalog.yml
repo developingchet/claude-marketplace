@@ -149,63 +149,13 @@ jobs:
       - name: Validate the downloaded catalog
         run: node scripts/validate-catalog.mjs --strict --catalog-only
 
-      - name: Commit and push the catalog branch
-        if: steps.accept.outputs.changed == 'true'
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git remote set-url origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          git fetch origin +catalog/update:refs/remotes/origin/catalog/update 2>/dev/null || true
-          if git show-ref --verify --quiet refs/remotes/origin/catalog/update; then
-            bad="$(git log --format='%ae%n%ce' HEAD..refs/remotes/origin/catalog/update | grep -vxF '41898282+github-actions[bot]@users.noreply.github.com' || true)"
-            if [ -n "$bad" ]; then
-              echo "::error::catalog/update contains commits not authored or committed by the sync bot; refusing to overwrite."
-              exit 1
-            fi
-            if git diff --quiet refs/remotes/origin/catalog/update -- .claude-plugin/marketplace.json README.md; then
-              echo "catalog/update already contains the generated files; skipping the push."
-              exit 0
-            fi
-          fi
-          git switch -c catalog/update
-          git add .claude-plugin/marketplace.json README.md
-          git commit -F "$RUNNER_TEMP/commit.txt"
-          git push --force-with-lease origin HEAD:catalog/update
-
-      - name: Open or update the catalog pull request
+      - name: Propose the catalog
         if: steps.accept.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          existing="$(gh pr list --head catalog/update --base main --state open --json number,isCrossRepository,author --jq '[.[] | select(.isCrossRepository == false and .author.login == "app/github-actions")][0].number // empty')"
-          if [ -n "$existing" ]; then
-            gh pr edit "$existing" \
-              --title "chore(catalog): refresh plugin catalog" \
-              --body-file "$RUNNER_TEMP/catalog/summary.md"
-            echo "Updated pull request #$existing."
-            exit 0
-          fi
-          if ! gh pr create \
-            --base main \
-            --head catalog/update \
-            --title "chore(catalog): refresh plugin catalog" \
-            --body-file "$RUNNER_TEMP/catalog/summary.md"; then
-            {
-              echo "## Catalog pull request could not be opened"
-              echo ""
-              echo "Enable **Settings → Actions → General → Workflow permissions → Allow GitHub Actions to create and approve pull requests**, then rerun this workflow."
-              echo ""
-              echo "The branch is pushed. Open it from:"
-              echo ""
-              echo "https://github.com/${GITHUB_REPOSITORY}/compare/main...catalog/update"
-              echo ""
-              cat "$RUNNER_TEMP/catalog/summary.md"
-            } >> "$GITHUB_STEP_SUMMARY"
-            echo "::error::Could not create the catalog pull request; see the job summary."
-            exit 1
-          fi
+          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          node scripts/publish-catalog.mjs propose "$RUNNER_TEMP/catalog/summary.md" "$RUNNER_TEMP/commit.txt"
 
       - name: Retire superseded automated catalog pull requests
         if: steps.accept.outputs.changed == 'false'

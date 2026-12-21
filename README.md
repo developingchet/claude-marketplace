@@ -157,7 +157,9 @@ flowchart LR
 The sync workflow lists public repositories owned by `developingchet`, reads each
 `.claude-plugin/plugin.json`, and proposes catalog additions, removals, and
 metadata changes as a pull request. It never merges and never copies plugin
-source into this repository.
+source into this repository. It does not rewrite a catalog branch that holds
+other commits, or reopen a change that was closed without merging; see
+[catalog pull requests](CONTRIBUTING.md#catalog-pull-requests).
 
 Only public repositories with a `.claude-plugin/plugin.json` at their root are
 eligible. A plugin in a subdirectory, a repository without a manifest, a fork,
@@ -168,7 +170,7 @@ an archived repository, and a private repository are out of scope.
 1. Publish the plugin in its own public repository under `developingchet`.
 2. Add `.claude-plugin/plugin.json` at the repository root. It needs a unique
    lowercase kebab-case `name` that matches the directory, a `description`, and
-   an `license`; `keywords` are optional.
+   a `license`; `keywords` are optional.
 3. Run the **Sync catalog** workflow manually, or wait for the daily run.
 4. Review the pull request. The plugin repository is the source of truth; this
    repository only gains a catalog entry.

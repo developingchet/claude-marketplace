@@ -19,6 +19,23 @@ A repository is eligible only when it is public, is not a fork, is not archived,
 and has a root `.claude-plugin/plugin.json`. Plugins in subdirectories, plugins
 without a manifest, and marketplace-only repositories are out of scope.
 
+## Catalog pull requests
+
+The sync keeps one pull request, from the `catalog/update` branch.
+
+**Adding commits.** Commit hand-written changes, such as the demo rows below, to
+`catalog/update` itself. Once the branch holds a commit that is not the sync's,
+the sync stops rewriting the branch and the pull request. If the catalog then
+changes, the run ends with a warning and the job summary shows what is missing:
+merge the pull request, or close it and delete the branch, and a later run
+proposes what is left. A branch left behind after a merge needs no cleanup.
+
+**Declining.** Close the pull request without merging it, and delete the branch
+if you committed to it. The sync does not open the same catalog again. It opens a
+new pull request when the generated catalog differs from the declined one, so
+declining does not exclude a repository for good. To take a declined change
+after all, reopen its pull request.
+
 ## Local checks
 
 ```sh
@@ -63,7 +80,8 @@ GitHub; do not use the security reporting channel for conduct issues.
 ## Demo and catalog maintenance
 
 When a plugin joins or leaves the catalog, update its demo, requirements and
-compatibility rows before merging. Start each demo and compatibility row with
+compatibility rows on the [catalog pull request](#catalog-pull-requests) before
+merging. Start each demo and compatibility row with
 the exact plugin ID in backticks. The demo ID can also have a display label
 after it, as in `` `tool.v2` (Tool) ``. Keep one demo row per plugin. Link the owning repository's
 `main` or a full commit ID and use a captioned relative GIF in the walkthrough.
