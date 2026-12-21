@@ -194,7 +194,7 @@ test("validateCatalogStructure rejects unknown source fields and malformed autho
 test("validateCatalogStructure rejects control characters and catalog markers", () => {
   assert.throws(
     () => validateCatalogStructure(catalog([entry("a", "a", { description: "bad‮text" })])),
-    /control or bidirectional/,
+    /invisible or formatting/,
   );
   assert.throws(
     () => validateCatalogStructure(catalog([entry("a", "a", { description: "bad <!-- plugin-catalog:end -->" })])),
@@ -288,4 +288,40 @@ test("stableStringify ignores object key order", () => {
 
 test("escapeMarkdown covers table and HTML metacharacters", () => {
   assert.equal(escapeMarkdown("a|b<c>d[e]f`g`*h*_i_&j\\k"), "a\\|b&lt;c&gt;d\\[e\\]f\\`g\\`\\*h\\*\\_i\\_&amp;j\\\\k");
+});
+
+// Word joiner, invisible plus, soft hyphen, two tag characters, private use, unassigned,
+// a variation selector, a Hangul filler and a lone surrogate.
+const INVISIBLE = [0x2060, 0x2064, 0x00ad, 0xe0041, 0xe007f, 0xe000, 0x0378, 0xfe0f, 0x3164, 0xd800];
+
+test("invisible and format characters are stripped from names and descriptions", () => {
+  for (const code of INVISIBLE) {
+    const hidden = "Fi" + String.fromCodePoint(code) + "ne.";
+    const result = normalizeManifest(
+      { name: "ok", displayName: hidden, description: hidden, license: "MIT", keywords: [hidden] },
+      "repo",
+    );
+    const label = "code point " + code.toString(16);
+    assert.equal(result.description, "Fine.", label);
+    assert.equal(result.displayName, "Fine.", label);
+    assert.deepEqual(result.tags, ["fine"], label);
+  }
+});
+
+test("a catalog holding invisible characters fails validation", () => {
+  for (const code of INVISIBLE) {
+    const hidden = "Fine." + String.fromCodePoint(code);
+    for (const overrides of [{ description: hidden }, { displayName: hidden }]) {
+      assert.throws(
+        () => validateCatalogStructure(catalog([entry("a", "a", overrides)])),
+        /invisible or formatting/,
+        "code point " + code.toString(16),
+      );
+    }
+  }
+});
+
+test("visible non-ASCII text survives sanitizing", () => {
+  const text = "Café, 東京, Ω and 😀.";
+  assert.equal(sanitizeDescription(text), text);
 });

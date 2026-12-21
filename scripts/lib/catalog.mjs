@@ -17,25 +17,14 @@ const REPO_NAME_RE = /^[A-Za-z0-9._-]+$/;
 const LICENSE_RE = /^[A-Za-z0-9.+() -]{1,64}$/;
 const TAG_RE = /^[a-z0-9._-]{1,32}$/;
 
-function makeCharacterClass(ranges) {
-  return ranges
-    .map(([start, end]) => `${String.fromCodePoint(start)}-${String.fromCodePoint(end)}`)
-    .join("");
-}
-
-const UNSAFE_TEXT_SOURCE = `[${makeCharacterClass([
-  [0x0000, 0x0008],
-  [0x000b, 0x000c],
-  [0x000e, 0x001f],
-  [0x007f, 0x009f],
-  [0x061c, 0x061c],
-  [0x200b, 0x200f],
-  [0x202a, 0x202e],
-  [0x2066, 0x2069],
-  [0xfeff, 0xfeff],
-])}]`;
-const UNSAFE_TEXT_RE = new RegExp(UNSAFE_TEXT_SOURCE);
-const UNSAFE_TEXT_GLOBAL_RE = new RegExp(UNSAFE_TEXT_SOURCE, "g");
+// Control characters other than tab and line breaks, plus code points a reader of the
+// catalog cannot see: format characters (bidirectional overrides, zero width joiners,
+// tags, soft hyphen), private use, unassigned, lone surrogates and default ignorables.
+const UNSAFE_TEXT_SOURCE =
+  "[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f-\\u009f" +
+  "\\p{Cf}\\p{Co}\\p{Cn}\\p{Cs}\\p{Default_Ignorable_Code_Point}]";
+const UNSAFE_TEXT_RE = new RegExp(UNSAFE_TEXT_SOURCE, "u");
+const UNSAFE_TEXT_GLOBAL_RE = new RegExp(UNSAFE_TEXT_SOURCE, "gu");
 const LINE_BREAK_RE = new RegExp(
   `[${[0x000d, 0x000a, 0x2028, 0x2029].map((code) => String.fromCodePoint(code)).join("")}]`,
 );
@@ -65,7 +54,7 @@ function assertCleanText(value, label) {
     throw new Error(`${label} must be a string`);
   }
   if (UNSAFE_TEXT_RE.test(value)) {
-    throw new Error(`${label} contains control or bidirectional-formatting characters`);
+    throw new Error(`${label} contains control, invisible or formatting characters`);
   }
   if (LINE_BREAK_RE.test(value)) {
     throw new Error(`${label} contains a line break`);
