@@ -94,3 +94,16 @@ test("workflow actions are pinned to full commit SHAs", () => {
     }
   }
 });
+
+test("workflows install Claude Code only from the committed lockfile", () => {
+  for (const file of [".github/workflows/sync-catalog.yml", ".github/workflows/validate.yml"]) {
+    const text = read(file);
+    assert.doesNotMatch(text, /\bnpx\b|\bnpm (install|i|exec)\b/, `${file} installs an unlocked package`);
+    assert.match(text, /npm ci --prefix \.github\/ci /, `${file} does not use the lockfile`);
+  }
+  const pinned = JSON.parse(read(".github/ci/package.json")).dependencies["@anthropic-ai/claude-code"];
+  assert.match(pinned, /^\d+\.\d+\.\d+$/);
+  const locked = JSON.parse(read(".github/ci/package-lock.json")).packages;
+  assert.equal(locked["node_modules/@anthropic-ai/claude-code"].version, pinned);
+  assert.equal(read("README.md").includes(`Catalog CI pins Claude Code ${pinned}.`), true);
+});

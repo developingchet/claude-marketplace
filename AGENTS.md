@@ -15,6 +15,7 @@ repository points at those repositories with `github` sources.
 - `scripts/lib/github.mjs` — GitHub API requests.
 - `tests/` — Node test runner suites.
 - `.github/workflows/` — catalog sync and validation.
+- `.github/ci/` - the Claude Code release both workflows install, with its lockfile.
 
 ## Commands
 

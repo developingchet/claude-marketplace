@@ -27,6 +27,11 @@ npm run validate
 claude plugin validate . --strict
 ```
 
+CI installs Claude Code with `npm ci` from `.github/ci/`. To move to another
+release, change the version in `.github/ci/package.json`, run
+`npm install --prefix .github/ci --package-lock-only --ignore-scripts`, and
+update the version named in the README.
+
 `npm run validate:online` also checks the upstream repositories and plugin
 manifests. It needs `GITHUB_TOKEN`.
 
