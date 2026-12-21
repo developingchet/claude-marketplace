@@ -1,18 +1,23 @@
 import { buildReadmeBlock, extractReadmeBlock, validateCatalogStructure } from "./catalog.mjs";
 
+export const CATALOG_BRANCH = "catalog/update";
+export const CATALOG_TITLE = "chore(catalog): refresh plugin catalog";
+export const BOT_LOGIN = "github-actions[bot]";
+export const BOT_EMAIL = "41898282+github-actions[bot]@users.noreply.github.com";
+export const botUser = user => user?.type === "Bot" && user.login === BOT_LOGIN;
+
 // Only an open same-repository PR with one bot commit and generated changes is disposable.
 export function botCatalogPr(pr, repo) {
-  const bot = user => user?.type === "Bot" && user.login === "github-actions[bot]";
-  return pr?.state === "open" && pr.base?.ref === "main" && pr.head?.ref === "catalog/update" &&
-    pr.base.repo?.full_name === repo && pr.head.repo?.full_name === repo && bot(pr.user) &&
-    pr.title === "chore(catalog): refresh plugin catalog" && /^[a-f0-9]{40}$/.test(pr.head.sha);
+  return pr?.state === "open" && pr.base?.ref === "main" && pr.head?.ref === CATALOG_BRANCH &&
+    pr.base.repo?.full_name === repo && pr.head.repo?.full_name === repo && botUser(pr.user) &&
+    pr.title === CATALOG_TITLE && /^[a-f0-9]{40}$/.test(pr.head.sha);
 }
 
 export function generatedOnly(pr, commits, files) {
   if (commits.length !== 1 || !files.length || pr.changed_files !== files.length) return false;
   const [commit] = commits;
   return commit.sha === pr.head.sha && commit.parents?.length === 1 &&
-    [commit.author, commit.committer].every(user => user?.login === "github-actions[bot]" && user.type === "Bot") &&
+    [commit.author, commit.committer].every(botUser) &&
     files.every(file => file.status === "modified" && [".claude-plugin/marketplace.json", "README.md"].includes(file.filename));
 }
 
