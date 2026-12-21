@@ -11,6 +11,8 @@ repository points at those repositories with `github` sources.
 - `scripts/sync-catalog.mjs` — discovers plugin repositories and updates the
   catalog.
 - `scripts/validate-catalog.mjs` — validates the catalog offline and online.
+- `scripts/publish-catalog.mjs` - checks the generated files in the job that
+  opens the pull request.
 - `scripts/lib/catalog.mjs` — catalog rules, sanitization, and planning.
 - `scripts/lib/github.mjs` — GitHub API requests.
 - `tests/` — Node test runner suites.
@@ -53,6 +55,8 @@ catalog.
 ## Security
 
 The sync workflow fetches `.claude-plugin/plugin.json` as data. It must never
-execute code from a discovered repository. Keep `GITHUB_TOKEN` permissions at
-`contents: write` and `pull-requests: write` for sync, and `contents: read` for
-validation. Report vulnerabilities according to `SECURITY.md`.
+execute code from a discovered repository. Keep `GITHUB_TOKEN` at `contents: read`
+for validation and for the sync's `generate` job. Only the sync's `publish` job
+holds `contents: write` and `pull-requests: write`; it installs no package, runs
+only this repository's scripts and treats the downloaded artifact as data.
+Report vulnerabilities according to `SECURITY.md`.

@@ -95,6 +95,19 @@ test("workflow actions are pinned to full commit SHAs", () => {
   }
 });
 
+test("only the sync's publish job can write, and it installs no package", () => {
+  const sync = read(".github/workflows/sync-catalog.yml");
+  assert.match(sync, /^permissions: \{\}$/m);
+  const [before, publish] = sync.split(/^  publish:$/m);
+  const [header, generate] = before.split(/^  generate:$/m);
+  assert.doesNotMatch(header, /: write\b/);
+  assert.match(generate, /^      contents: read$/m);
+  assert.doesNotMatch(generate, /: write\b/);
+  assert.match(publish, /^      contents: write\n      pull-requests: write$/m);
+  assert.doesNotMatch(publish, /(^|\s)(npm|npx|claude)\s/m);
+  assert.doesNotMatch(read(".github/workflows/validate.yml"), /: write\b/);
+});
+
 test("workflows install Claude Code only from the committed lockfile", () => {
   for (const file of [".github/workflows/sync-catalog.yml", ".github/workflows/validate.yml"]) {
     const text = read(file);

@@ -44,5 +44,10 @@ public disclosure follows the advisory's coordinated release.
 The sync workflow treats repository metadata as untrusted input. It reads
 `.claude-plugin/plugin.json` over the GitHub API, validates and sanitizes the
 fields it uses, and never runs code from a discovered repository. Pull requests
-it opens are never merged automatically. The workflow uses `GITHUB_TOKEN` with
-only the permissions each job needs.
+it opens are never merged automatically.
+
+The sync runs as two jobs. The one that runs the tests and Claude Code can only
+read the repository. The one that can push a branch and open a pull request
+installs no package: it takes the generated files as an artifact, refuses any
+other file, checks that the README changes only inside the generated table and
+validates the catalog again.
