@@ -109,9 +109,11 @@ export async function proposeCatalog({ root, repo, summaryFile, commitMessageFil
   const readme = await read(README_PATH);
   const table = extractReadmeBlock(readme);
   const show = (ref, name) => normalizeLines(git("show", `${ref}:${name}`));
-  // Hand-written parts of the README do not count.
+  // The hand-written parts, `renames` in the catalog and the README outside its table,
+  // do not count.
+  const withoutRenames = (text) => JSON.stringify({ ...parseJson(text, CATALOG_PATH), renames: undefined });
   const holdsCatalog = (ref) => {
-    if (show(ref, CATALOG_PATH) !== catalog) return false;
+    if (withoutRenames(show(ref, CATALOG_PATH)) !== withoutRenames(catalog)) return false;
     const text = show(ref, README_PATH);
     return text === readme || extractReadmeBlock(text) === table;
   };
@@ -139,13 +141,15 @@ export async function proposeCatalog({ root, repo, summaryFile, commitMessageFil
   }
 
   if (!open) {
-    const [closed] = pulls
-      .filter((pr) => pr.state === "closed" && !pr.merged_at && botUser(pr.user))
-      .sort((a, b) => b.closed_at.localeCompare(a.closed_at));
     // The sync closes its own superseded pull requests, which turns nothing down.
-    const closedBy = closed && JSON.parse(gh("api", `repos/${repo}/issues/${closed.number}`)).closed_by?.login;
-    if (closed && closedBy !== BOT_LOGIN && holdsCatalog(fetchRef(`refs/pull/${closed.number}/head`))) {
-      return { outcome: "declined", pull: closed.number };
+    const closedByBot = (pr) =>
+      JSON.parse(gh("api", `repos/${repo}/issues/${pr.number}`)).closed_by?.login === BOT_LOGIN;
+    const declined = pulls
+      .filter((pr) => pr.state === "closed" && !pr.merged_at)
+      .sort((a, b) => b.closed_at.localeCompare(a.closed_at))
+      .find((pr) => !closedByBot(pr));
+    if (declined && holdsCatalog(fetchRef(`refs/pull/${declined.number}/head`))) {
+      return { outcome: "declined", pull: declined.number };
     }
   }
 

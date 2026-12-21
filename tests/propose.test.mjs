@@ -106,10 +106,13 @@ async function repository(t) {
     return result;
   };
 
-  const commitToBranch = async (version, hand) => {
+  const commitToBranch = async (version, hand, catalog = catalogText(version)) => {
     owner("fetch", "--quiet", "origin");
     owner("switch", "--quiet", "-C", CATALOG_BRANCH, `origin/${CATALOG_BRANCH}`);
-    await commit(version, "add demo row", hand);
+    await write(maintainer, version, hand);
+    await writeFile(join(maintainer, ".claude-plugin/marketplace.json"), catalog);
+    owner("add", "-A");
+    owner("commit", "--quiet", "-m", "edit by hand");
     owner("push", "--quiet", "origin", `HEAD:${CATALOG_BRANCH}`);
     for (const pr of pulls.filter((item) => item.state === "open")) pr.head.sha = tip();
   };
@@ -163,6 +166,16 @@ test("a branch with maintainer commits and an older catalog is left alone withou
   assert.equal(tip(), theirs);
 });
 
+test("a renames entry added by hand still holds the current catalog", async (t) => {
+  const { propose, commitToBranch, tip } = await repository(t);
+  await propose("v2");
+  await commitToBranch("v2", undefined, '{ "version": "v2", "renames": { "old": null } }\n');
+  const theirs = tip();
+  assert.deepEqual(await propose("v2"), { outcome: "maintained", pull: 1 });
+  assert.equal(tip(), theirs);
+  assert.deepEqual(await propose("v3"), { outcome: "blocked", pull: 1 });
+});
+
 test("a branch left after a squash merge is replaced", async (t) => {
   const { propose, commitToBranch, squashMerge, show } = await repository(t);
   await propose("v2");
@@ -211,6 +224,24 @@ test("a pull request the sync superseded does not count as declined", async (t) 
   close(1, BOT);
   assert.deepEqual(await propose("v2"), { outcome: "opened" });
   assert.equal(pulls.length, 2);
+});
+
+test("a superseded pull request does not hide an earlier declined one", async (t) => {
+  const { propose, close, pulls } = await repository(t);
+  await propose("v2");
+  close(1, OWNER);
+  await propose("v3");
+  close(2, BOT);
+  assert.deepEqual(await propose("v2"), { outcome: "declined", pull: 1 });
+  assert.equal(pulls.length, 2);
+});
+
+test("closing a pull request opened by hand declines its catalog", async (t) => {
+  const { propose, close, pulls } = await repository(t);
+  await propose("v2");
+  pulls[0].user = OWNER;
+  close(1, OWNER);
+  assert.deepEqual(await propose("v2"), { outcome: "declined", pull: 1 });
 });
 
 test("a pull request opened by hand is not retitled", async (t) => {
