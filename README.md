@@ -1,3 +1,7 @@
+<p align="center">
+  <img src=".github/logo.webp" width="192" alt="Four plugin symbols forming a C">
+</p>
+
 # chet-plugins
 
 A centralized Claude Code plugin marketplace for plugins maintained by
